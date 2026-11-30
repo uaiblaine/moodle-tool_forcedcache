@@ -54,4 +54,7 @@ $string['store_bad_type'] = 'Erro ao carregar o armazenamento {$a}. O armazename
 $string['store_config'] = 'Nome';
 $string['store_missing_fields'] = 'Erro ao ler o armazenamento {$a}: podem faltar campos ou ele pode estar malformado.';
 $string['store_not_ready'] = 'Erro ao criar o armazenamento {$a}: a configuração pode estar incorreta ou sem campos obrigatórios.';
+$string['store_tls_cafile_unreadable'] = 'O armazenamento {$a} ativa a criptografia, mas o "cafile" não é um arquivo legível. Aponte o "cafile" para o certificado da autoridade que assinou o certificado do servidor.';
+$string['store_tls_needs_cafile'] = 'O armazenamento {$a} ativa a criptografia sem um "cafile", então o certificado do servidor não seria verificado. Defina o "cafile" com o certificado da autoridade que o assinou.';
+$string['store_tls_scheme'] = 'O armazenamento {$a} indica o servidor com um esquema como tls://, que o armazenamento Redis não consegue ler. Escreva host:porta e defina "encryption" como true.';
 $string['store_value'] = 'Valor';

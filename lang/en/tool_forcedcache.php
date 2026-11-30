@@ -55,4 +55,7 @@ $string['store_bad_type'] = 'Error loading store {$a}. Store may not exist or ty
 $string['store_config'] = 'Name';
 $string['store_missing_fields'] = 'Error reading store {$a}, it may be missing fields or malformed.';
 $string['store_not_ready'] = 'Error creating store {$a}, config may be incorrect or missing required fields.';
+$string['store_tls_cafile_unreadable'] = 'Store {$a} turns on encryption, but its "cafile" is not a readable file. Point "cafile" at the certificate of the authority that signed the server\'s certificate.';
+$string['store_tls_needs_cafile'] = 'Store {$a} turns on encryption without a "cafile", so the server\'s certificate would not be verified. Set "cafile" to the certificate of the authority that signed it.';
+$string['store_tls_scheme'] = 'Store {$a} names its server with a scheme such as tls://, which the Redis store cannot read. Write host:port and set "encryption" to true instead.';
 $string['store_value'] = 'Value';

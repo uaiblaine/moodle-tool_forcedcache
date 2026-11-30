@@ -65,6 +65,7 @@ Status: **fork** = fork only; **pending** = upstream has an open pull request co
 | P14 | Audit F-08: `cache_exception` built from string keys and `tool_forcedcache` as module, details in `debuginfo` | `classes/cache_config.php` | fork |
 | P15 | Audit F-09: `config_schema::validate()` for both sources; `include_configuration()` always returns an array or throws; a mode whose default store failed keeps core's default; dead path argument removed | `classes/cache_config.php`, `classes/cache_administration_helper.php` | fork |
 | P16 | Audit F-10: `CACHE_DISABLE_STORES` honoured (`stores_disabled_by_site()`); dead rawgit logo removed from the README | `classes/cache_factory.php`, `README.md` | fork |
+| P17 | Redis TLS: `config_schema::require_verified_transport()` refuses `encryption` without a readable `cafile` and a server with a scheme; README section on TLS (upstream issues #49, #67) | `README.md`, `lang/en` | fork |
 
 Files only the fork has (no conflict possible): `FORK.md`, `CLAUDE.md`, `CHANGELOG.md`, `LICENSE`,
 `COPYING.txt`, `.gitattributes`, `.gitignore`, `.phpcsignore`, `.moodle-plugin-ci.yml`, `phpcs.xml`,

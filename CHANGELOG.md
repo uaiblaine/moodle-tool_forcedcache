@@ -7,6 +7,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## Unreleased
 
+## 2026113002 (2025122403+uai.3)
+
+### Security
+
+- A Redis store with `encryption` on must name its certificate authority in `cafile`, a readable
+  file: without it, core's Redis store turns certificate verification off. A server written with a
+  scheme (`tls://host:port`), which core's store cannot parse, is refused with a message saying to
+  use `encryption` instead (FORK.md P17).
+
+### Added
+
+- README section "Redis or Valkey with TLS" (upstream issues #49 and #67): TLS works through core's
+  `encryption` and `cafile` keys, which the plugin passes on unchanged; core has no client
+  certificates.
+
+**Before upgrading a site that runs the plugin**: a Redis store with `encryption` and no `cafile`
+now stops the site at bootstrap. Add `cafile`, or check the status page with the plugin inactive
+first.
+
 ## 2026113001 (2025122403+uai.2)
 
 Fixes from the external security audit of 2026-11-30 (FORK.md P7-P16).

@@ -25,12 +25,15 @@
 
 defined('MOODLE_INTERNAL') || die();
 
+// A directory of this run's own, never a shared path under /tmp.
+$filestorepath = make_request_directory();
+
 $storeone = [
     'input' => [
         'filetest' => [
             'type' => 'file',
             'config' => [
-                'path' => '/tmp/hardcode',
+                'path' => $filestorepath . '/one',
                 'autocreate' => 1,
             ],
         ],
@@ -42,7 +45,7 @@ $storeone = [
                 'plugin' => 'file',
                 'configuration' =>
                      [
-                        'path' => '/tmp/hardcode',
+                        'path' => $filestorepath . '/one',
                         'autocreate' => 1,
                     ],
                 'features' => 30,
@@ -99,14 +102,14 @@ $storetwo = [
         'filetest' => [
             'type' => 'file',
             'config' => [
-                'path' => '/tmp/hardcode',
+                'path' => $filestorepath . '/one',
                 'autocreate' => 1,
             ],
         ],
         'filetest2' => [
             'type' => 'file',
             'config' => [
-                'path' => '/tmp/hardcode2',
+                'path' => $filestorepath . '/two',
                 'autocreate' => 1,
             ],
         ],
@@ -118,7 +121,7 @@ $storetwo = [
                 'plugin' => 'file',
                 'configuration' =>
                      [
-                        'path' => '/tmp/hardcode',
+                        'path' => $filestorepath . '/one',
                         'autocreate' => 1,
                     ],
                 'features' => 30,
@@ -134,7 +137,7 @@ $storetwo = [
                 'plugin' => 'file',
                 'configuration' =>
                      [
-                        'path' => '/tmp/hardcode2',
+                        'path' => $filestorepath . '/two',
                         'autocreate' => 1,
                     ],
                 'features' => 30,

@@ -7,6 +7,48 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## Unreleased
 
+## 2026113001 (2025122403+uai.2)
+
+Fixes from the external security audit of 2026-11-30 (FORK.md P7-P16).
+
+**Before upgrading a site that runs the plugin**: the configuration is now checked whole, and a
+configuration that fails the checks stops the site at bootstrap. Store names must match
+`[a-zA-Z0-9-_ ]` and not be core's default names; definition overrides may set only the properties
+listed below, booleans as `true`/`false` (or 0/1) and integers as numbers; every rule needs a
+`stores` list naming declared stores (or core's default ones); the JSON file must be outside
+`$CFG->dirroot`. Check the new version's status page with `$CFG->alternative_cache_factory_class`
+removed (the plugin inactive) before turning it back on.
+
+### Security
+
+- The status page and `cache/admin.php` no longer show store secrets: values under keys that name a
+  password, secret, token, key, credential or certificate are masked, and so are the credentials in an
+  address (`tls://user:secret@host`). Array values are shown as JSON instead of failing the page.
+- `definitionoverrides` accepts only `canuselocalstore`, `mappingsonly`, `maxsize`, `simpledata`,
+  `staticacceleration`, `staticaccelerationsize` and `ttl`, each with its type. Any other property
+  (among them `overrideclassfile`, `datasourcefile`, the sharing options and `invalidationevents`)
+  refuses the whole configuration.
+- Store names follow core's pattern and the store heading is escaped.
+- The JSON file is refused anywhere inside `$CFG->dirroot`, also through a symlink, and accepted in a
+  sibling directory whose name starts the same way; it must be a readable file.
+- A store's type must be an installed cache store plugin whose class is a store; a store whose
+  requirements are not met is never constructed.
+- Error messages carry no filesystem path (the path goes to the debugging information).
+
+### Fixed
+
+- `cache/admin.php` no longer fails with "Cannot instantiate abstract class" after an earlier
+  configuration error in the same session.
+- `CACHE_DISABLE_STORES` is honoured.
+- The configuration is validated whole, from the array and from JSON alike, with a message naming
+  the part that is wrong instead of a TypeError; a mode whose default store failed to start keeps
+  core's default store.
+
+### Changed
+
+- `config.json` moved to `docs/config.example.json` (outside the release package), with no `/tmp`
+  path and no session cache on a local file; the README examples use TLS and a password for Redis.
+
 ## 2026113000 (2025122403+uai.1)
 
 ### Changed

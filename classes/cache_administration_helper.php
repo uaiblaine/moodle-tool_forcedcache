@@ -101,16 +101,10 @@ class tool_forcedcache_cache_administration_helper extends core_cache\administra
      * @return string HTML to display the currently active rulesets.
      */
     public function get_ruleset_output(): string {
-        global $CFG, $OUTPUT;
+        global $OUTPUT;
 
-        if (!empty($CFG->tool_forcedcache_config_path)) {
-            $path = $CFG->tool_forcedcache_config_path;
-        } else {
-            $path = __DIR__ . '/../config.json';
-        }
-        // We dont need safety here, if we reach this point,
-        // Its already been included and working.
-        $config = tool_forcedcache_cache_config::read_config_file($path);
+        // The status page calls this only once the configuration built; read it the same way.
+        $config = tool_forcedcache_cache_config::read_config_file();
 
         $html = $OUTPUT->heading(get_string('stores', 'cache'), 2);
         foreach ($config['stores'] as $name => $store) {
@@ -137,7 +131,10 @@ class tool_forcedcache_cache_administration_helper extends core_cache\administra
     private function generate_store_table(string $name, array $config): string {
         global $OUTPUT;
 
-        $html = $OUTPUT->heading(get_string('page_store', 'tool_forcedcache', ['name' => $name, 'type' => $config['type']]), 3);
+        $html = $OUTPUT->heading(get_string('page_store', 'tool_forcedcache', [
+            'name' => s($name),
+            'type' => s(\tool_forcedcache\local\config_display::format('type', $config['type'])),
+        ]), 3);
 
         $table = new html_table();
         $table->id = $name . '_def_table';
@@ -148,7 +145,7 @@ class tool_forcedcache_cache_administration_helper extends core_cache\administra
         ];
         $table->data = [];
         foreach ($config['config'] as $key => $value) {
-            $table->data[] = [s($key), s($value)];
+            $table->data[] = [s($key), s(\tool_forcedcache\local\config_display::format($key, $value))];
         }
         $html .= html_writer::table($table);
 
@@ -181,7 +178,7 @@ class tool_forcedcache_cache_administration_helper extends core_cache\administra
         foreach ($overrides as $definition => $items) {
             $itemstring = '';
             foreach ($items as $setting => $value) {
-                $itemstring .= s($setting) . ": " . s($value);
+                $itemstring .= s($setting) . ": " . s(\tool_forcedcache\local\config_display::format($setting, $value));
             }
 
             $table->data[] = [s($definition), $itemstring];
@@ -234,7 +231,8 @@ class tool_forcedcache_cache_administration_helper extends core_cache\administra
                 // Little bit of string mangling.
                 $conditions = '';
                 foreach ($ruleset['conditions'] as $condition => $value) {
-                    $conditions .= s($condition) . ' = ' . s($value) . ', ';
+                    $shown = \tool_forcedcache\local\config_display::format($condition, $value);
+                    $conditions .= s($condition) . ' = ' . s($shown) . ', ';
                 }
                 $conditions = rtrim($conditions, ', ');
             } else {

@@ -25,12 +25,14 @@
 
 $string['checkforcedcache'] = 'Check that forced caching is enabled.';
 $string['config_array_parse_fail'] = 'Error parsing configuration array. Array syntax may be malformed.';
+$string['config_invalid'] = 'The cache configuration is invalid at {$a}. Check its stores, rules and definition overrides against the README.';
 $string['config_json_missing'] = 'Error reading JSON file. File may not exist, path is incorrect or path has not been set.';
 $string['config_json_parse_fail'] = 'Error parsing JSON to array. JSON syntax may be malformed.';
-$string['config_json_path_invalid'] = 'Invalid configuration path. Please ensure the path {$a->path} is outside of the {$a->dirroot} directory. Please see https://github.com/catalyst/moodle-tool_forcedcache#set-a-path-to-the-json-configuration for further instructions.';
+$string['config_json_path_invalid'] = 'Invalid configuration path: the JSON file must be outside the Moodle code directory ($CFG->dirroot), which the web server can serve. Please see https://github.com/uaiblaine/moodle-tool_forcedcache#set-a-path-to-the-json-configuration for further instructions.';
 $string['config_path_and_array'] = 'Detected both path to file and config array. Only one can be specified.';
 $string['definition_name'] = 'Definition';
 $string['definition_not_found'] = 'Definition not defined for configuration override: {$a}.';
+$string['definition_override_not_allowed'] = 'An override for the definition {$a->definition} sets a property that may not be overridden, or gives it a value of the wrong type. Overrides may set only: {$a->allowed}.';
 $string['definition_overrides'] = 'Overrides';
 $string['definition_overrides_title'] = 'Definition overrides';
 $string['page_active'] = 'Forced cache configuration is active.';
@@ -48,6 +50,7 @@ $string['rule_default_rule'] = 'Default rule';
 $string['rule_no_rulesets'] = 'No rulesets are defined for this mode. The default store for this mode is: {$a}.';
 $string['rule_priority'] = 'Priority';
 $string['rule_ruleset'] = 'Ruleset';
+$string['store_bad_name'] = 'Store number {$a} has an invalid name. Use letters, digits, spaces, hyphens and underscores, and none of the names of core\'s default stores.';
 $string['store_bad_type'] = 'Error loading store {$a}. Store may not exist or type is malformed.';
 $string['store_config'] = 'Name';
 $string['store_missing_fields'] = 'Error reading store {$a}, it may be missing fields or malformed.';

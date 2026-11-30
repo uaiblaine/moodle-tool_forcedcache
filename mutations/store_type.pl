@@ -1,0 +1,1 @@
+s/is_string\(\$type\) && isset\(\$plugins\[\$type\]\) \? \$plugins\[\$type\] \. '\/lib.php' : null/__DIR__ . '\/..\/..\/..\/..\/cache\/stores\/' . basename((string) \$type) . '\/lib.php'/; s/if \(!class_exists\(\$classname\) \|\| !is_subclass_of\(\$classname, \\core_cache\\store::class\)\)/if (false)/

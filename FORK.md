@@ -55,7 +55,18 @@ Status: **fork** = fork only; **pending** = upstream has an open pull request co
 | P4 | README: fork badge, "This fork" section (tables, capabilities, settings, dependencies, several web nodes), 5.3 row in the branch table | `README.md` | fork |
 | P5 | The two to-do markers rewritten as plain comments (the leftover gate fails on the marker) | `classes/cache_config.php`, `classes/cache_factory.php` | fork |
 | P6 | Test coverage metadata as `#[CoversClass]` attributes (PHPUnit 11 deprecates the docblock form; 5.3 only, so no moodle-cs 4.5 leg to warn) | `tests/cache_config_test.php`, `tests/cache_factory_test.php` | fork |
+| P7 | Audit F-01: configuration values shown through `local\config_display::format()` (secrets and address credentials masked, arrays as JSON) | `classes/cache_administration_helper.php` | fork |
+| P8 | Audit F-02: definition overrides limited to `local\config_schema::OVERRIDES`, checked by `require_allowed_override()` when read and when applied | `classes/cache_config.php` | fork |
+| P9 | Audit F-03: store names validated (core's pattern), store heading escaped | `classes/cache_administration_helper.php` | fork |
+| P10 | Audit F-04: JSON path confined with `config_schema::require_config_path()` (canonical dirroot, separator-anchored, readable file) | `classes/cache_config.php`, `lang/en` (`config_json_path_invalid` without paths) | fork |
+| P11 | Audit F-05: store type from core's plugin list, class checked, requirements checked before construction; readiness through the `store_is_ready()` seam instead of a PHPUnit branch | `classes/cache_config.php`, `tests/cache_config_test.php`, `tests/fixtures/stores_data.php` | fork |
+| P12 | Audit F-06: `config.json` moved to `docs/config.example.json`; README examples and claims corrected; tests use request directories | `config.json`, `README.md`, `tests/` | fork |
+| P13 | Audit F-07: `get_administration_display_helper()` always returns the plugin's helper; no `$SESSION` error channel (`get_inclusion_errors()` returns the message) | `classes/cache_factory.php`, `classes/cache_config.php` | fork |
+| P14 | Audit F-08: `cache_exception` built from string keys and `tool_forcedcache` as module, details in `debuginfo` | `classes/cache_config.php` | fork |
+| P15 | Audit F-09: `config_schema::validate()` for both sources; `include_configuration()` always returns an array or throws; a mode whose default store failed keeps core's default; dead path argument removed | `classes/cache_config.php`, `classes/cache_administration_helper.php` | fork |
+| P16 | Audit F-10: `CACHE_DISABLE_STORES` honoured (`stores_disabled_by_site()`); dead rawgit logo removed from the README | `classes/cache_factory.php`, `README.md` | fork |
 
 Files only the fork has (no conflict possible): `FORK.md`, `CLAUDE.md`, `CHANGELOG.md`, `LICENSE`,
 `COPYING.txt`, `.gitattributes`, `.gitignore`, `.phpcsignore`, `.moodle-plugin-ci.yml`, `phpcs.xml`,
-`.github/workflows/moodle-release.yml`, `lang/pt_br/`, `tests/marketplace_readiness_test.php`.
+`.github/workflows/moodle-release.yml`, `lang/pt_br/`, `tests/marketplace_readiness_test.php`,
+`classes/local/`, `tests/local/`, `tests/fixtures/stores_disabled_factory.php`, `docs/`, `mutations/`.

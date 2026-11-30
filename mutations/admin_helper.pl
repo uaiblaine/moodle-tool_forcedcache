@@ -1,0 +1,1 @@
+s/(if \(is_null\(self::\$displayhelper\)\) \{\n)/$1            global \$SESSION;\n            if (!empty(\$SESSION->tool_forcedcache_caching_exception)) {\n                self::\$displayhelper = new core_cache\\administration_helper();\n                return self::\$displayhelper;\n            }\n/

@@ -2,16 +2,14 @@
   "stores": {
     "apcu1": {
       "type": "apcu",
-      "name": "apcu1",
       "config": {
         "prefix": "mdl"
       }
     },
-    "file1": {
+    "localfile": {
       "type": "file",
-      "name": "file1",
       "config": {
-        "path": "/tmp/hardcode",
+        "path": "/var/cache/moodle-local/muc",
         "autocreate": 1
       }
     }
@@ -19,31 +17,18 @@
   "rules": {
     "application": [
       {
-        "conditions" : {
-          "canuselocalstore": true
-        },
-        "stores": ["apcu1","file1"]
-      },
-      {
-        "stores":["file1"]
-      }
-    ],
-    "session": [
-      {
         "conditions": {
           "canuselocalstore": true
         },
-        "stores": ["apcu1","file1"]
-      },
-      {
-        "stores": ["file1"]
+        "stores": ["apcu1", "localfile"]
       }
     ],
+    "session": [],
     "request": []
   },
   "definitionoverrides": {
     "core/databasemeta": {
-        "canuselocalstore": true
+      "canuselocalstore": true
     }
   }
 }

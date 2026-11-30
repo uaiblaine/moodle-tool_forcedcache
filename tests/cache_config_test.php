@@ -43,8 +43,8 @@ final class cache_config_test extends \advanced_testcase {
      * @return string of the copied file, in a valid config loading location
      */
     public function copy_to_valid_config_location(string $source): string {
-        $this->tmpdir = sys_get_temp_dir();
-        $dest = $this->tmpdir . DIRECTORY_SEPARATOR . 'tool_forcedcache_cache_config_testcase-' . basename($source);
+        $this->tmpdir = make_request_directory();
+        $dest = $this->tmpdir . DIRECTORY_SEPARATOR . basename($source);
         copy($source, $dest);
         return realpath($dest);
     }
@@ -64,13 +64,10 @@ final class cache_config_test extends \advanced_testcase {
         $method = new \ReflectionMethod($config, 'read_config_file');
         $method->setAccessible(true);
 
-        // First try loading a file in an invalid config path.
-        $CFG->tool_forcedcache_config_path = realpath(__DIR__ . '/../config.json');
+        // First try loading a file inside the code directory: this test file is one.
+        $CFG->tool_forcedcache_config_path = __FILE__;
         $this->expectException(\cache_exception::class);
-        $this->expectExceptionMessage(get_string('config_json_path_invalid', 'tool_forcedcache', [
-            'path' => $CFG->tool_forcedcache_config_path,
-            'dirroot' => $CFG->dirroot,
-        ]));
+        $this->expectExceptionMessage(get_string('config_json_path_invalid', 'tool_forcedcache'));
         $method->invoke($config);
     }
 
@@ -89,8 +86,13 @@ final class cache_config_test extends \advanced_testcase {
         $method = new \ReflectionMethod($config, 'read_config_file');
         $method->setAccessible(true);
 
-        // Next use the default json file, but from a valid path.
-        $CFG->tool_forcedcache_config_path = $this->copy_to_valid_config_location(__DIR__ . '/../config.json');
+        // Next a JSON file outside the code directory.
+        $CFG->tool_forcedcache_config_path = make_request_directory() . '/config.json';
+        file_put_contents($CFG->tool_forcedcache_config_path, json_encode([
+            'stores' => ['local' => ['type' => 'file', 'config' => ['path' => make_request_directory()]]],
+            'rules' => ['application' => [['conditions' => ['canuselocalstore' => true], 'stores' => ['local']]]],
+            'definitionoverrides' => ['core/databasemeta' => ['canuselocalstore' => true]],
+        ]));
         $configarr1 = $method->invoke($config);
         $this->assertEquals(3, count($configarr1));
         $this->assertArrayHasKey('rules', $configarr1);
@@ -143,8 +145,18 @@ final class cache_config_test extends \advanced_testcase {
     }
 
     public function test_generate_store_instance_config(): void {
-        // Directly create a config.
-        $config = new \tool_forcedcache_cache_config();
+        // A config that reports the store named apcutest as not ready, whatever the CLI's APCu does.
+        $config = new class extends \tool_forcedcache_cache_config {
+            /**
+             * Whether a constructed store instance can be used.
+             *
+             * @param \core_cache\store $instance The store instance.
+             * @return bool
+             */
+            protected function store_is_ready(\core_cache\store $instance): bool {
+                return $instance->my_name() !== 'apcutest' && parent::store_is_ready($instance);
+            }
+        };
 
         // Setup reflection for private function.
         $method = new \ReflectionMethod($config, 'generate_store_instance_config');
@@ -179,7 +191,7 @@ final class cache_config_test extends \advanced_testcase {
 
         // Now test a store with a bad type.
         $this->expectException(\cache_exception::class);
-        $this->expectExceptionMessage(get_string('store_bad_type', 'tool_forcedcache', 'faketype'));
+        $this->expectExceptionMessage(get_string('store_bad_type', 'tool_forcedcache', 'apcutest'));
         $storearr1 = $method->invoke($config, $storebadtype['input']);
         $this->assertNull($storearr1);
     }

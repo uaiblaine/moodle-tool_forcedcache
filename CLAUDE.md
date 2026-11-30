@@ -74,7 +74,10 @@ classes/cache_config_writer.php       config_save() is a no-op (admin edits neve
 classes/cache_administration_helper.php  cache/admin.php output while the plugin is active
 classes/check/enabled.php             performance check: active and valid, or why not
 index.php                             status page (admin_externalpage, moodle/site:config)
-config.json                           example JSON configuration (not read unless a path points at a copy)
+classes/local/config_schema.php       the one shape check for both sources; override allowlist; JSON path confinement
+classes/local/config_display.php      every configuration value a page shows (secrets masked)
+docs/config.example.json              example JSON configuration (not in the release package)
+mutations/gates.conf                  mutation gates of the audit fixes (mdl mutate ... --fast)
 FORK.md                               branch model, sync procedure, patch ledger
 ```
 
@@ -92,8 +95,14 @@ FORK.md                               branch model, sync procedure, patch ledger
 - **Cluster-first** (fleet rule): the configuration is code, so every node builds the same MUC without
   sharing `muc/config.php`. Application and session modes need a shared store (Redis) in production;
   APCu and a file store on a local path are node-local and suit only definitions with
-  `canuselocalstore`. `config.json`'s `file1` store at `/tmp/hardcode` is an example, never a
-  deployment default.
+  `canuselocalstore`. Example paths are never under `/tmp`.
+- **The configuration is data, never code** (audit 2026-11-30): definition overrides are limited to
+  `config_schema::OVERRIDES` (performance and routing). Adding a property there is a security decision:
+  core loads files from `overrideclassfile`/`datasourcefile` and keeps sites apart through the sharing
+  options. Every value a page shows goes through `config_display::format()`.
+- **Errors travel as return values, not `$SESSION`**: `get_inclusion_errors()` returns the message;
+  `include_configuration()` returns an array or throws. Under PHPUnit `moodle_exception` appends its
+  `debuginfo` to the message, a site does not: assert on the error code or `assertStringStartsWith`.
 - **`cache_config.php` reads `$CFG->siteidentifier`** to scope stores; it can be empty during install
   (upstream's "chicken and egg" fix, 2025122403): keep that guard on every sync.
 

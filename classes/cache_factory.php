@@ -74,7 +74,7 @@ class tool_forcedcache_cache_factory extends cache_factory {
         // is also looked up from the caches so we have a chicken and egg
         // situation in the bootstrap. This first time we configure the
         // caches but disable them so the siteid can warm up correctly.
-        if (empty($CFG->siteidentifier)) {
+        if (empty($CFG->siteidentifier) || static::stores_disabled_by_site()) {
             $this->set_state(self::STATE_STORES_DISABLED);
         } else {
             // If stores were previously disabled (siteid not yet known), any
@@ -99,24 +99,30 @@ class tool_forcedcache_cache_factory extends cache_factory {
     }
 
     /**
-     * Returns an instance of the tool_forcedcache administration helper,
-     * only if forcedcaching config is OK.
+     * Whether the site asked for the cache stores to be disabled (CACHE_DISABLE_STORES).
+     *
+     * Core applies the constant only to its own factories ({@see \core_cache\factory::instance()}),
+     * so an alternative factory has to apply it itself.
+     *
+     * @return bool
+     */
+    protected static function stores_disabled_by_site(): bool {
+        return defined('CACHE_DISABLE_STORES') && CACHE_DISABLE_STORES !== false;
+    }
+
+    /**
+     * Returns the tool_forcedcache administration helper, whose page writes nothing.
+     *
+     * Core's writable helper is never handed out while this factory is in use: its actions
+     * purge stores before config_save() discards the change. A broken configuration never
+     * reaches this point, because building it throws.
      *
      * @return core_cache\administration_helper
      */
     public static function get_administration_display_helper(): core_cache\administration_helper {
-        // Check if there was a config error.
-        global $SESSION;
-
         if (is_null(self::$displayhelper)) {
-            if (!empty($SESSION->tool_forcedcache_caching_exception)) {
-                self::$displayhelper = new core_cache\administration_helper();
-            } else {
-                self::$displayhelper = new tool_forcedcache_cache_administration_helper();
-            }
+            self::$displayhelper = new tool_forcedcache_cache_administration_helper();
         }
-        // Unset session error so checks are fresh.
-        unset($SESSION->tool_forcedcache_caching_exception);
         return self::$displayhelper;
     }
 

@@ -33,49 +33,29 @@ class tool_forcedcache_cache_config extends cache_config {
     private $storeerrors;
 
     /**
-     * This is a wrapper function that simply wraps around include_configuration,
-     * and returns any exception messages.
+     * Builds the configuration once and says what is wrong with it, for the status page and the check.
+     *
+     * @return string The error message, or an empty string when the configuration builds.
      */
-    public function get_inclusion_errors() {
-        global $SESSION;
-        unset($SESSION->tool_forcedcache_caching_exception);
-        $this->include_configuration();
-        if (!empty($SESSION->tool_forcedcache_caching_exception)) {
-            $data = $SESSION->tool_forcedcache_caching_exception;
-            unset($SESSION->tool_forcedcache_caching_exception);
-        } else {
-            $data = '';
+    public function get_inclusion_errors(): string {
+        try {
+            $this->generate_config_array();
+            return '';
+        } catch (\Throwable $e) {
+            return $e->getMessage();
         }
-        return $data;
     }
 
     /**
      * This is where the magic happens. Instead of loading a file,
      * this generates rulesets based on a JSON file, and binds them to definitions.
-     * If there are any errors during this process, it aborts and falls back to core configuration.
+     * A configuration that cannot be built throws: core gets no half-built cache configuration.
      *
      * @return array the configuration array.
+     * @throws cache_exception
      */
     protected function include_configuration() {
-        global $CFG, $SESSION;
-
-        try {
-            return $this->generate_config_array();
-        } catch (Exception $e) {
-            // Store the error message in session, helps with debugging from a frontend display.
-            // This may be overwritten depending on load order. Best to create a dummy cache instance then check.
-            if (!empty($SESSION)) {
-                $SESSION->tool_forcedcache_caching_exception = $e->getMessage();
-            }
-
-            // If plugin is supposed to be active, rethrow exception, can't continue with broken config.
-            if (
-                !empty($CFG->alternative_cache_factory_class)
-                && $CFG->alternative_cache_factory_class === 'tool_forcedcache_cache_factory'
-            ) {
-                throw $e;
-            }
-        }
+        return $this->generate_config_array();
     }
 
     /**
@@ -148,52 +128,25 @@ class tool_forcedcache_cache_config extends cache_config {
 
         // If path and array are defined, explode, only one can exist.
         if ($arrayexists && $pathexists) {
-            throw new cache_exception(get_string('config_path_and_array', 'tool_forcedcache'));
-        } else if ($arrayexists) {
-            // Check that atleast stores and rules are defined.
-            $array = $CFG->tool_forcedcache_config_array;
-            if (!array_key_exists('stores', $array) || !array_key_exists('rules', $array)) {
-                throw new cache_exception(get_string('config_array_parse_fail', 'tool_forcedcache'));
-            }
-
-            // If definitionoverrides is missing (optional), instantiate as empty.
-            if (!array_key_exists('definitionoverrides', $array)) {
-                $array['definitionoverrides'] = [];
-            }
-
-            // Return config array.
-            return $array;
-        } else if ($pathexists) {
-            // Else decide on the path, then try to load it.
-            $path = realpath($CFG->tool_forcedcache_config_path);
+            throw new cache_exception('config_path_and_array', 'tool_forcedcache');
+        }
+        if ($arrayexists) {
+            return \tool_forcedcache\local\config_schema::validate($CFG->tool_forcedcache_config_array);
+        }
+        if (!$pathexists || !is_string($CFG->tool_forcedcache_config_path)) {
+            throw new cache_exception('config_json_missing', 'tool_forcedcache');
         }
 
-        // If the json file path is inside dirroot, throw an exception. This
-        // should not be allowed as it would expose the configuration.
-        if (!empty($path) && strpos($path, $CFG->dirroot) !== false) {
-            throw new cache_exception(get_string('config_json_path_invalid', 'tool_forcedcache', [
-                'path' => $path,
-                'dirroot' => $CFG->dirroot,
-            ]));
+        $path = \tool_forcedcache\local\config_schema::require_config_path($CFG->tool_forcedcache_config_path);
+        try {
+            $config = json_decode((string) file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
+        } catch (\JsonException $e) {
+            throw new cache_exception('config_json_parse_fail', 'tool_forcedcache', '', null, $e->getMessage());
         }
-
-        // Now try to load the JSON.
-        if (isset($path) && file_exists($path)) {
-            $filedata = file_get_contents($path);
-            $config = json_decode($filedata, true);
-            if (!empty($config)) {
-                // If definitionoverrides is missing (optional), instantiate as empty.
-                if (!array_key_exists('definitionoverrides', $config)) {
-                    $config['definitionoverrides'] = [];
-                }
-
-                return $config;
-            } else {
-                throw new cache_exception(get_string('config_json_parse_fail', 'tool_forcedcache'));
-            }
-        } else {
-            throw new cache_exception(get_string('config_json_missing', 'tool_forcedcache'));
+        if (!is_array($config)) {
+            throw new cache_exception('config_json_parse_fail', 'tool_forcedcache');
         }
+        return \tool_forcedcache\local\config_schema::validate($config);
     }
 
     /**
@@ -206,39 +159,32 @@ class tool_forcedcache_cache_config extends cache_config {
      */
     private function generate_store_instance_config(array $stores): array {
         $storesarr = [];
+        // The installed store plugins, as core lists them before the cache is up.
+        $plugins = \core_cache\helper::early_get_cache_plugins();
         foreach ($stores as $name => $store) {
             // First check that all the required fields are present in the store.
-            if (
-                !(array_key_exists('type', $store) &&
-                  array_key_exists('config', $store))
-            ) {
-                throw new cache_exception(get_string('store_missing_fields', 'tool_forcedcache', $name));
+            if (!is_array($store) || !isset($store['type'], $store['config']) || !is_array($store['config'])) {
+                throw new cache_exception('store_missing_fields', 'tool_forcedcache', '', $name);
+            }
+
+            // Only an installed store plugin, loaded from core's store directory, whose class is a store.
+            $type = $store['type'];
+            $file = is_string($type) && isset($plugins[$type]) ? $plugins[$type] . '/lib.php' : null;
+            if ($file === null || !is_file($file)) {
+                throw new cache_exception('store_bad_type', 'tool_forcedcache', '', $name);
+            }
+            require_once($file);
+            $classname = 'cachestore_' . $type;
+            if (!class_exists($classname) || !is_subclass_of($classname, \core_cache\store::class)) {
+                throw new cache_exception('store_bad_type', 'tool_forcedcache', '', $name);
             }
 
             $storearr = [];
             $storearr['name'] = $name;
-            $storearr['plugin'] = $store['type'];
+            $storearr['plugin'] = $type;
             // Assume all configuration is correct.
             $storearr['configuration'] = $store['config'];
-            $classname = 'cachestore_' . $store['type'];
             $storearr['class'] = $classname;
-
-            // Now for the derived config from the store information provided.
-            // Manually require the cache/lib.php file to get cache classes.
-            $cachepath = realpath(__DIR__ . '/../../../../cache/stores/' . basename($store['type']) . '/lib.php');
-            $expectedbase = realpath(__DIR__ . '/../../../../cache/stores/');
-
-            // Cache path with the supplied type must still be within the expected base, to avoid fs traversal.
-            if (
-                $cachepath === false ||
-                strpos($cachepath, $expectedbase) !== 0 ||
-                !file_exists($cachepath)
-            ) {
-                throw new cache_exception(
-                    get_string('store_bad_type', 'tool_forcedcache', $store['type'])
-                );
-            }
-            require_once($cachepath);
             $storearr['features'] = $classname::get_supported_features();
             $storearr['modes'] = $classname::get_supported_modes();
 
@@ -247,13 +193,8 @@ class tool_forcedcache_cache_config extends cache_config {
             $storearr['mappingsonly'] = false;
             $storearr['lock'] = 'cachelock_file_default';
 
-            // Create instance from this definition and confirm it instantiates correctly.
-            $classinstance = new $classname($storearr['name'], $storearr['configuration']);
-            $isready = $classinstance->is_ready();
-            if (PHPUNIT_TEST && $storearr['name'] == 'apcutest') {
-                $isready = false;
-            }
-            if ($isready) {
+            // A store whose PHP extension is missing is never constructed: some constructors fail outright.
+            if ($classname::are_requirements_met() && $this->store_is_ready(new $classname($name, $store['config']))) {
                 $storesarr[$name] = $storearr;
             } else {
                 // Store the errored store here. Later we will check if it can be safely removed from the array,
@@ -266,6 +207,16 @@ class tool_forcedcache_cache_config extends cache_config {
         $storesarr = array_merge($storesarr, tool_forcedcache_cache_config_writer::get_default_stores());
 
         return $storesarr;
+    }
+
+    /**
+     * Whether a constructed store instance can be used.
+     *
+     * @param \core_cache\store $instance The store instance.
+     * @return bool
+     */
+    protected function store_is_ready(\core_cache\store $instance): bool {
+        return $instance->is_ready();
     }
 
     /**
@@ -318,8 +269,10 @@ class tool_forcedcache_cache_config extends cache_config {
                 $lastrule = end($moderules);
                 // Check if the rule has any conditions, if not it will be set
                 // as the default store as it is considered the broadest rule.
-                if (empty($lastrule['conditions'])) {
-                    $modemapping['store'] = reset($lastrule['stores']);
+                // A store that failed to start leaves core's default store in place.
+                $store = reset($lastrule['stores']);
+                if (empty($lastrule['conditions']) && !in_array($store, $this->storeerrors ?? [], true)) {
+                    $modemapping['store'] = $store;
                 }
             }
             return $modemapping;
@@ -418,7 +371,7 @@ class tool_forcedcache_cache_config extends cache_config {
                     // Check if this can be localised.
                     $definition = $definitions[$mapping['definition']];
                     if (empty($definition['canuselocalstore']) || !$definition['canuselocalstore']) {
-                        throw new cache_exception(get_string('store_not_ready', 'tool_forcedcache', $storename));
+                        throw new cache_exception('store_not_ready', 'tool_forcedcache', '', $storename);
                     } else {
                         // This mapping can be deleted, and the default fallthrough used.
                         // If the above exception is ever thrown, the config is hosed anyway.
@@ -453,7 +406,7 @@ class tool_forcedcache_cache_config extends cache_config {
 
     /**
      * Takes the definitions array, and forces that specified config into the definition.
-     * This may be unsafe, we are trusting that the configuration here is sane. Unforseen errors may arise.
+     * Only the properties {@see \tool_forcedcache\local\config_schema::OVERRIDES} lists may be set.
      *
      * @param array $definitions the definitions to override.
      * @param array $overrides the overrides to apply
@@ -463,10 +416,11 @@ class tool_forcedcache_cache_config extends cache_config {
         foreach ($overrides as $definition => $overrideitems) {
             if (array_key_exists($definition, $definitions)) {
                 foreach ($overrideitems as $key => $item) {
+                    \tool_forcedcache\local\config_schema::require_allowed_override($definition, $key, $item);
                     $definitions[$definition][$key] = $item;
                 }
             } else {
-                throw new cache_exception(get_string('definition_not_found', 'tool_forcedcache', $definition));
+                throw new cache_exception('definition_not_found', 'tool_forcedcache', '', $definition);
             }
         }
 

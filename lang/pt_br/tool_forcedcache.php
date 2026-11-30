@@ -24,12 +24,14 @@
 
 $string['checkforcedcache'] = 'Verifica se o cache forçado está ativado.';
 $string['config_array_parse_fail'] = 'Erro ao interpretar o array de configuração. A sintaxe do array pode estar malformada.';
+$string['config_invalid'] = 'A configuração de cache é inválida em {$a}. Confira os armazenamentos, as regras e as sobreposições de definições com o README.';
 $string['config_json_missing'] = 'Erro ao ler o arquivo JSON. O arquivo pode não existir, o caminho pode estar incorreto ou não ter sido definido.';
 $string['config_json_parse_fail'] = 'Erro ao converter o JSON em array. A sintaxe do JSON pode estar malformada.';
-$string['config_json_path_invalid'] = 'Caminho de configuração inválido. Garanta que o caminho {$a->path} esteja fora do diretório {$a->dirroot}. Consulte https://github.com/catalyst/moodle-tool_forcedcache#set-a-path-to-the-json-configuration para mais instruções.';
+$string['config_json_path_invalid'] = 'Caminho de configuração inválido: o arquivo JSON deve ficar fora do diretório de código do Moodle ($CFG->dirroot), que o servidor web pode servir. Consulte https://github.com/uaiblaine/moodle-tool_forcedcache#set-a-path-to-the-json-configuration para mais instruções.';
 $string['config_path_and_array'] = 'Foram encontrados um caminho de arquivo e um array de configuração. Apenas um deles pode ser informado.';
 $string['definition_name'] = 'Definição';
 $string['definition_not_found'] = 'Definição não encontrada para a sobreposição de configuração: {$a}.';
+$string['definition_override_not_allowed'] = 'Uma sobreposição da definição {$a->definition} altera uma propriedade que não pode ser sobreposta, ou lhe dá um valor do tipo errado. As sobreposições só podem alterar: {$a->allowed}.';
 $string['definition_overrides'] = 'Sobreposições';
 $string['definition_overrides_title'] = 'Sobreposições de definições';
 $string['page_active'] = 'A configuração de cache forçado está ativa.';
@@ -47,6 +49,7 @@ $string['rule_default_rule'] = 'Regra padrão';
 $string['rule_no_rulesets'] = 'Nenhum conjunto de regras está definido para este modo. O armazenamento padrão deste modo é: {$a}.';
 $string['rule_priority'] = 'Prioridade';
 $string['rule_ruleset'] = 'Conjunto de regras';
+$string['store_bad_name'] = 'O armazenamento número {$a} tem um nome inválido. Use letras, dígitos, espaços, hífens e sublinhados, e nenhum dos nomes dos armazenamentos padrão do core.';
 $string['store_bad_type'] = 'Erro ao carregar o armazenamento {$a}. O armazenamento pode não existir ou o tipo pode estar malformado.';
 $string['store_config'] = 'Nome';
 $string['store_missing_fields'] = 'Erro ao ler o armazenamento {$a}: podem faltar campos ou ele pode estar malformado.';

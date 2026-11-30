@@ -87,7 +87,7 @@ Step 2: Wire up the configuration
 All configuration in this plugin is declared in code. You could do one of the following:
 - Set your configuration directly in a PHP `array` in config.php (Recommended)
 - Or Create your own configuration file (JSON), and specify the `path` to it in config.php
-- Or by updating the config.json that comes with the plugin, then moving it to an [appropriate location](#set-a-path-to-the-json-configuration).
+- Or by starting from [`docs/config.example.json`](docs/config.example.json) in this repository (it is not part of the release package), and saving your copy in an [appropriate location](#set-a-path-to-the-json-configuration).
 
 *Note: Only an `array` OR a `path` can be specified. It is not valid to declare both at once.*
 
@@ -115,10 +115,14 @@ $CFG->tool_forcedcache_config_array = [
         'redis' => [
             'type' => 'redis',
             'config' => [
-                'server' => '127.0.0.1:6379',
+                'server' => 'redis.internal:6379',
                 'prefix' => 'mdl_',
-                'password' => '',
-                'serializer' => 1,
+                // Every shared Redis needs a password; TLS when it is reached over the network.
+                'password' => 'a long random password',
+                'encryption' => true,
+                'cafile' => '/etc/ssl/certs/redis-ca.pem',
+                // 2 is igbinary (Redis::SERIALIZER_IGBINARY), when the extension is installed.
+                'serializer' => 2,
                 'compressor' => 2,
             ],
         ],
@@ -128,7 +132,8 @@ $CFG->tool_forcedcache_config_array = [
         'local_file' => [
             'type' => 'file',
             'config' => [
-                'path' => '/tmp/local-cache-file',
+                // A directory only the web server user can read and write (0750), never under /tmp.
+                'path' => '/var/cache/moodle-local/muc',
                 'autocreate' => 1,
             ],
         ],
@@ -218,7 +223,7 @@ If you choose to define your cache configuration in a JSON file, you will need t
 ```
 $CFG->tool_forcedcache_config_path = 'path/to/config.json';
 ```
-If this is not supplied, the plugin will default to `config.json` inside of the plugin directory. The default is not a valid production path and this file should only serve as an example. Please move this file outside the [dirroot](https://moodle.org/mod/glossary/showentry.php?eid=20&displayformat=dictionary) directory. Once the path is decided on, the configuration can be viewed. See [Debugging](#debugging) for more information.
+There is no default: without this setting (or the array above) the plugin has no configuration. The file must be outside the [dirroot](https://moodle.org/mod/glossary/showentry.php?eid=20&displayformat=dictionary) directory, which the web server can serve, and readable by the web server user only: it holds the stores' credentials. The plugin refuses a file inside `$CFG->dirroot`, also when the path or `$CFG->dirroot` goes through a symlink. Once the path is decided on, the configuration can be viewed. See [Debugging](#debugging) for more information.
 
 
 Step 4: Configure the cache settings
@@ -235,7 +240,7 @@ $CFG->alternative_cache_factory_class = 'tool_forcedcache_cache_factory';
 ```
 This will set cache configurations to be readonly, and force the configuration specified in the code.
 
-Once this has been set, you can test whether or not the plugin is `active` by visiting `admin/tool/forcedcache/index.php`. With a clean install, this will apply the default plugin configurations defined in `admin/tool/forcedcache/config.json`. If there are issues at this stage, we recommend you check the previous steps, and the [Debugging](#Debugging) section below.
+Once this has been set, you can test whether or not the plugin is `active` by visiting `admin/tool/forcedcache/index.php`. If there are issues at this stage, we recommend you check the previous steps, and the [Debugging](#Debugging) section below.
 
 
 
@@ -324,7 +329,12 @@ The example store here is an APCu store with an `instance-name` of `apcu-example
 `properties` fields:
 - a hashmap of `name -> value`, which aligns with the property's name and value.
 
-You can specify any config overrides here that should be applied to specific [cache definitions](https://docs.moodle.org/en/Caching#Known_cache_definitions). This is not always a safe operation, and the plugin makes no effort to ensure this won't cause issues.
+Overrides tune performance and routing only. In this fork the plugin accepts these properties and refuses the whole configuration for any other one, or for a value of the wrong type:
+
+- `canuselocalstore`, `mappingsonly`, `simpledata`, `staticacceleration`: `true` or `false`;
+- `maxsize`, `staticaccelerationsize`, `ttl`: an integer, 0 or more.
+
+Properties that make core load code (`overrideclass`, `overrideclassfile`, `datasource`, `datasourcefile`), keep sites or users apart (`sharingoptions`, `selectedsharingoption`, `userinputsharingkey`), drop stale data (`invalidationevents`) or change how keys and locks work (`simplekeys`, `requirelocking`) stay as the definition's owner declared them.
 
 
 #### Cache Stores Examples
@@ -345,7 +355,7 @@ Below are a list of cache stores and configuration boilerplates for cache stores
 'local_file' => [
     'type' => 'file',
     'config' => [
-        'path' => '/tmp/muc',
+        'path' => '/var/cache/moodle-local/muc',
         'autocreate' => 1
     ]
 ],
@@ -383,7 +393,7 @@ Below are a list of cache stores and configuration boilerplates for cache stores
         'database' => 'mcache',
         'extendedmode' => false,
         'username' => 'username',
-        'password' => 'password',
+        'password' => 'a long random password',
         'usesafe' => true
     ],
 ],
@@ -394,10 +404,12 @@ Below are a list of cache stores and configuration boilerplates for cache stores
 'redis' => [
     'type' => 'redis',
     'config' => [
-        'server' => '127.0.0.1:6379',
+        'server' => 'redis.internal:6379',
         'prefix' => 'mdl_',
-        'password' => 'password',
-        'serializer' => 1,
+        'password' => 'a long random password',
+        'encryption' => true,
+        'cafile' => '/etc/ssl/certs/redis-ca.pem',
+        'serializer' => 2,
         'compressor' => 2,
     ],
 ],
@@ -423,4 +435,3 @@ This plugin was developed by Catalyst IT Australia:
 
 https://www.catalyst-au.net/
 
-<img alt="Catalyst IT" src="https://cdn.rawgit.com/CatalystIT-AU/moodle-auth_saml2/master/pix/catalyst-logo.svg" width="400">

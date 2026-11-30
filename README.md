@@ -415,6 +415,39 @@ Below are a list of cache stores and configuration boilerplates for cache stores
 ],
 ```
 
+##### Redis or Valkey with TLS
+Core's Redis store encrypts the connection when `encryption` is true, and verifies the server's
+certificate against the authority in `cafile`. This plugin passes both to the store as they are,
+for a single server and for `clustermode` alike (checked against a TLS-only Redis 7 on Moodle 5.3).
+
+```php
+'valkey' => [
+    'type' => 'redis',
+    'config' => [
+        // host:port, never tls://host:port: core splits the address on ":" for the port.
+        'server' => 'valkey.internal:6380',
+        'encryption' => true,
+        // The certificate of the authority that signed the server's certificate, readable by the web server.
+        'cafile' => '/etc/ssl/certs/valkey-ca.pem',
+        'password' => 'a long random password',
+        'prefix' => 'mdl_',
+        'serializer' => 2,
+        'compressor' => 2,
+    ],
+],
+```
+
+This fork refuses the whole configuration, with a message on the status page, when a Redis store:
+
+- has `encryption` on and no `cafile`: core would then turn certificate verification off, so the
+  connection is encrypted but anybody who answers on the address is trusted;
+- has a `cafile` that is not a readable file;
+- names a server with a scheme other than `unix://` (`tls://`, `rediss://`).
+
+Core's Redis store has no client certificates (mutual TLS); a server that requires one cannot be
+used through core's store, with or without this plugin. The PHP session handler
+(`$CFG->session_handler_class`) has TLS settings of its own and is not configured here.
+
 ## Debugging
 To assist in debugging the configuration, `admin/tool/forcedcache/index.php` will display some information about the status of the plugin.
 If there are any errors reported when creating configuration from the JSON file, the error message will be displayed on this page. If the JSON is able to be parsed, the rulesets configuration will be displayed for each of the caching modes.

@@ -92,6 +92,7 @@ final class config_schema {
             ) {
                 throw new cache_exception('store_missing_fields', 'tool_forcedcache', '', $name);
             }
+            self::require_verified_transport($name, $store['type'], $store['config']);
             $stores[] = $name;
         }
 
@@ -159,6 +160,46 @@ final class config_schema {
                 (object) ['definition' => $definition, 'allowed' => implode(', ', array_keys(self::OVERRIDES))],
                 'Override key: ' . (is_string($key) ? $key : gettype($key))
             );
+        }
+    }
+
+    /**
+     * Refuses a Redis store whose encryption would not verify the server, or whose address core cannot parse.
+     *
+     * Core's cachestore_redis (new_redis()) sets verify_peer and verify_peer_name to false when
+     * "encryption" is on and "cafile" is empty, which encrypts the connection without knowing who is
+     * at the other end; and it splits each server line on ":" for the port, so "tls://host:port"
+     * breaks. The TLS switch is "encryption", the trust anchor is "cafile".
+     *
+     * @param string $name The store's name.
+     * @param string $type The store's type.
+     * @param array $config The store's configuration.
+     * @return void
+     * @throws cache_exception When the store would connect without verifying the server, or names it with a scheme.
+     */
+    public static function require_verified_transport(string $name, string $type, array $config): void {
+        if ($type !== 'redis') {
+            return;
+        }
+
+        $servers = is_string($config['server'] ?? null) ? explode("\n", $config['server']) : [];
+        foreach ($servers as $server) {
+            $server = strtolower(trim($server));
+            if (preg_match('~^[a-z][a-z0-9+.\-]*://~', $server) && !str_starts_with($server, 'unix://')) {
+                throw new cache_exception('store_tls_scheme', 'tool_forcedcache', '', $name);
+            }
+        }
+
+        // The same test core applies: (bool) of the value.
+        if (empty($config['encryption'])) {
+            return;
+        }
+        $cafile = $config['cafile'] ?? '';
+        if (!is_string($cafile) || trim($cafile) === '') {
+            throw new cache_exception('store_tls_needs_cafile', 'tool_forcedcache', '', $name);
+        }
+        if (!is_file($cafile) || !is_readable($cafile)) {
+            throw new cache_exception('store_tls_cafile_unreadable', 'tool_forcedcache', '', $name, "cafile: $cafile");
         }
     }
 

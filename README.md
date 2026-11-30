@@ -1,13 +1,44 @@
-[![ci](https://github.com/catalyst/moodle-tool_forcedcache/actions/workflows/ci.yml/badge.svg?branch=MOODLE_405_STABLE)](https://github.com/catalyst/moodle-tool_forcedcache/actions/workflows/ci.yml?branch=MOODLE_405_STABLE)
+[![ci](https://github.com/uaiblaine/moodle-tool_forcedcache/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/uaiblaine/moodle-tool_forcedcache/actions/workflows/ci.yml?branch=main)
 
 # moodle-tool_forcedcache
 
+* [This fork](#this-fork)
 * [What is this?](#what-is-this)
 * [Branches](#branches)
 * [Installation](#installation)
 * [Configuration](#configuration)
 * [Debugging](#debugging)
 * [Support](#support)
+
+## This fork
+
+This repository is a fork of
+[catalyst/moodle-tool_forcedcache](https://github.com/catalyst/moodle-tool_forcedcache) that supports
+**Moodle 5.3 only** (PHP 8.3+). Its `main` branch (= `MOODLE_503_STABLE`) is upstream's
+`MOODLE_501_STABLE` with the changes listed in [FORK.md](FORK.md); bugs that are not specific to this
+fork belong upstream.
+
+What an administrator needs to know before installing it:
+
+- **Tables:** none. The plugin keeps no data of its own and stores no personal data (null privacy
+  provider).
+- **Capabilities:** none. The status page (`admin/tool/forcedcache/index.php`, under Site
+  administration > Plugins > Caching) requires the site configuration capability, `moodle/site:config`.
+- **Settings:** none in the database. Everything is read from `config.php`:
+  `$CFG->alternative_cache_factory_class = 'tool_forcedcache_cache_factory'` turns the plugin on, and
+  exactly one of `$CFG->tool_forcedcache_config_array` (a PHP array) or
+  `$CFG->tool_forcedcache_config_path` (a JSON file outside the Moodle code tree) holds the stores and
+  rules. Installing the plugin without these lines changes nothing: core's cache configuration stays
+  in use.
+- **Dependencies:** none beyond core. The cache stores the configuration names (APCu, Redis,
+  Memcached, ...) must be installed and reachable from every web node.
+- **After installing:** the "Forced caching status" performance check (Site administration > Reports
+  > Performance overview) and the status page tell whether the configuration is active and valid.
+- **Several web nodes:** the configuration lives in code, so every node builds the same cache
+  configuration without sharing `muc/config.php`. A store whose data must be the same on every node
+  (application and session caches) has to be a shared one, such as Redis; a node-local store (APCu,
+  or a file store on a local path) only suits definitions that allow local stores
+  (`canuselocalstore`).
 
 ## What is this?
 
@@ -19,6 +50,7 @@ This has the advantage of making caching code-configurable before deployment, an
 
 | Version           | Branch            | PHP  |
 |-------------------|-------------------|------|
+| Moodle 5.3 (this fork) | main = MOODLE_503_STABLE | 8.3+ |
 | Moodle 5.1+       | MOODLE_501_STABLE | 8.2+ |
 | Moodle 4.5-5.0    | MOODLE_405_STABLE | 7.3+ |
 | Moodle 4.0-4.4    | MOODLE_40_STABLE  | 7.3+ |

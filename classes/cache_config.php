@@ -436,7 +436,7 @@ class tool_forcedcache_cache_config extends cache_config {
 
     /**
      * This is a copy of the default locking configuration used by core.
-     * TODO figure out whether locking needs to be implemented in a robust way.
+     * Whether a cluster needs a more robust lock than core's default file lock is left open upstream.
      *
      * @return array array of locks to use.
      */

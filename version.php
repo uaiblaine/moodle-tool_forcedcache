@@ -24,9 +24,9 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-$plugin->version   = 2025122403;
-$plugin->release   = 2025122403;
-$plugin->requires  = 2025100600; // Requires 5.1.
+$plugin->version   = 2026113000;
+$plugin->release   = '2025122403+uai.1';
+$plugin->requires  = 2026100500; // Requires 5.3.
 $plugin->component = 'tool_forcedcache'; // Full name of the plugin (used for diagnostics).
 $plugin->maturity = MATURITY_STABLE;
-$plugin->supported  = [501, 501];
+$plugin->supported = [503, 503];

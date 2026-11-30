@@ -25,7 +25,8 @@
 class tool_forcedcache_cache_factory extends cache_factory {
     /**
      * This is a copy of the core class, with the classes swapped out.
-     * TODO: Refactor core method to accept class param, and call parent with param.
+     * Core's method takes no class parameter, so it is copied whole: keep it in step with
+     * {@see \core_cache\factory::create_config_instance()}.
      *
      * @param bool $writer
      */

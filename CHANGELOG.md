@@ -9,6 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Merged upstream 2025122404 (catalyst, "support 503"): phpcs directives in place of the old
+  `@codingStandardsIgnore` comments. Its 5.1-5.3 range, CI options and version are not taken: this
+  fork stays 5.3 only. Version 2026121000, release `2025122404+uai.1`.
+
 - Release zips and GitHub downloads now carry `lang/pt_br`, with every other language in the
   repository: many sites install straight from GitHub. The package for the Moodle plugins
   directory stays English-only and is built apart.
